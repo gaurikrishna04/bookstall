@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
+import axios from "axios";
 import {
   Container,
   Typography,
@@ -8,341 +9,258 @@ import {
   Card,
   CardContent,
   IconButton,
-  Box,
-  Divider,
   MenuItem,
+  Box,
   Chip,
-  Paper
+  Stack
 } from "@mui/material";
-import axios from "axios";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete03Icon, Edit02Icon } from "@hugeicons/core-free-icons";
+
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import AddCircleIcon from "@mui/icons-material/AddCircle";
+import CategoryIcon from "@mui/icons-material/Category";
+import PersonIcon from "@mui/icons-material/Person";
+import CurrencyRupeeIcon from "@mui/icons-material/CurrencyRupee";
+
+import { motion } from "framer-motion";
 
 function ManageBooks() {
 
   const [books, setBooks] = useState([]);
   const [categories, setCategories] = useState([]);
-
-  const [bookName, setBookName] = useState("");
-  const [author, setAuthor] = useState("");
-  const [price, setPrice] = useState("");
-  const [category, setCategory] = useState("");
-  const [bookImage, setBookImage] = useState("");
-
-  const [editId, setEditId] = useState(null);
+  const [newBook, setNewBook] = useState({
+    title: "",
+    author: "",
+    price: "",
+    category: "",
+  });
 
   useEffect(() => {
-
-    const fetchBooks = async () => {
-      const res = await axios.get("http://localhost:3008/books");
-      setBooks(res.data);
-    };
-
-    const fetchCategories = async () => {
-      const res = await axios.get("http://localhost:3008/categories");
-      setCategories(res.data);
-    };
-
     fetchBooks();
     fetchCategories();
-
   }, []);
 
-  const handleAddBook = async () => {
-
-    if (!bookName || !author || !price || !category) {
-      alert("Fill required fields");
-      return;
+  const fetchBooks = async () => {
+    try {
+      const res = await axios.get("http://localhost:5001/api/admin/books");
+      setBooks(res.data.books || []);
+    } catch (err) {
+      console.error("Failed to fetch books:", err);
     }
+  };
 
-    const bookData = {
-      name: bookName,
-      author,
-      price: Number(price),
-      category,
-      image: bookImage || "https://via.placeholder.com/150"
-    };
-
-    if (editId) {
-
-      await axios.put(`http://localhost:3008/books/${editId}`, bookData);
-
-      setBooks(
-        books.map((b) =>
-          b._id === editId ? { ...b, ...bookData } : b
-        )
-      );
-
-      setEditId(null);
-
-    } else {
-
-      const res = await axios.post("http://localhost:3008/books", bookData);
-
-      setBooks([...books, res.data.data]);
-
+  const fetchCategories = async () => {
+    try {
+      const res = await axios.get("http://localhost:5001/api/admin/categories");
+      setCategories(res.data.categories || []);
+    } catch (err) {
+      console.error("Failed to fetch categories:", err);
     }
-
-    setBookName("");
-    setAuthor("");
-    setPrice("");
-    setCategory("");
-    setBookImage("");
   };
 
-  const handleDelete = async (id) => {
+  const addBook = async () => {
+    if (!newBook.title || !newBook.author || !newBook.price || !newBook.category) return;
 
-    await axios.delete(`http://localhost:3008/books/${id}`);
+    try {
+      await axios.post("http://localhost:5001/api/admin/books", {
+        ...newBook,
+        createdBy: localStorage.getItem("customerId")
+      });
 
-    setBooks(books.filter((b) => b._id !== id));
+      setNewBook({ title: "", author: "", price: "", category: "" });
+      fetchBooks();
+    } catch (err) {
+      console.error("Failed to add book:", err);
+    }
   };
 
-  const handleEdit = (book) => {
-
-    setBookName(book.name);
-    setAuthor(book.author);
-    setPrice(book.price);
-    setCategory(book.category);
-    setBookImage(book.image);
-
-    setEditId(book._id);
-
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const getCategoryName = (id) => {
-    const cat = categories.find((c) => c._id === id);
-    return cat ? cat.name : "Unknown";
+  const deleteBook = async (id) => {
+    try {
+      await axios.delete(`http://localhost:5001/api/admin/books/${id}`);
+      fetchBooks();
+    } catch (err) {
+      console.error("Failed to delete book:", err);
+    }
   };
 
   return (
 
-    <Box
-      sx={{
-        background: "linear-gradient(135deg, #fff4eb 0%, #fff2e6 100%)",
-        minHeight: "100vh",
-        pb: 8
-      }}
-    >
+    <Box sx={{ position: "relative", minHeight: "100vh" }}>
 
-      <Container maxWidth="lg" sx={{ py: 6 }}>
+      {/* Background Image */}
+      <Box
+        sx={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          width: "100%",
+          height: "100%",
+          backgroundImage:
+            "url(https://images.unsplash.com/photo-1524995997946-a1c2e315a42f)",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          filter: "blur(8px)",
+          zIndex: -2
+        }}
+      />
 
-        {/* PAGE TITLE */}
+      {/* Dark Overlay */}
+      <Box
+        sx={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          width: "100%",
+          height: "100%",
+          backgroundColor: "rgba(0,0,0,0.35)",
+          zIndex: -1
+        }}
+      />
 
-        <Box sx={{ mb: 5 }}>
+      <Container sx={{ py: 5 }}>
+
+        {/* Header */}
+        <Stack direction="row" alignItems="center" spacing={1} mb={4}>
+          <MenuBookIcon sx={{ fontSize: 35, color: "#fff" }} />
           <Typography
-            variant="h3"
-            sx={{ fontWeight: 700, color: "#65350F" }}
+            variant="h4"
+            sx={{
+              fontWeight: "bold",
+              color: "#fff"
+            }}
           >
             Manage Books
           </Typography>
+        </Stack>
 
-          <Typography sx={{ color: "#a0522d" }}>
-            Add or update inventory
-          </Typography>
-        </Box>
-
-        {/* FORM */}
-
-        <Paper
-          sx={{
-            p: 4,
-            mb: 6,
-            borderRadius: 3,
-            boxShadow: "0 6px 18px rgba(101,53,15,0.08)"
-          }}
-        >
-
-          <Typography
-            variant="h6"
-            sx={{ mb: 3, color: "#65350F", fontWeight: 600 }}
-          >
-            {editId ? "Update Book" : "Add Book"}
+        {/* Add Book Form */}
+        <Card sx={{ p: 3, mb: 4, borderRadius: 4, backdropFilter: "blur(10px)" }}>
+          <Typography variant="h6" mb={2}>
+            Add New Book
           </Typography>
 
-          <Grid container spacing={3}>
+          <Grid container spacing={2}>
 
-            <Grid item xs={12} md={6}>
+            <Grid item xs={12} sm={3}>
               <TextField
-                label="Book Title"
+                label="Title"
+                value={newBook.title}
+                onChange={(e) => setNewBook({ ...newBook, title: e.target.value })}
                 fullWidth
-                value={bookName}
-                onChange={(e) => setBookName(e.target.value)}
               />
             </Grid>
 
-            <Grid item xs={12} md={6}>
+            <Grid item xs={12} sm={3}>
               <TextField
                 label="Author"
+                value={newBook.author}
+                onChange={(e) => setNewBook({ ...newBook, author: e.target.value })}
                 fullWidth
-                value={author}
-                onChange={(e) => setAuthor(e.target.value)}
               />
             </Grid>
 
-            <Grid item xs={12} md={4}>
+            <Grid item xs={12} sm={2}>
               <TextField
                 label="Price"
                 type="number"
+                value={newBook.price}
+                onChange={(e) => setNewBook({ ...newBook, price: e.target.value })}
                 fullWidth
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
               />
             </Grid>
 
-            <Grid item xs={12} md={4}>
+            <Grid item xs={12} sm={3}>
               <TextField
                 select
                 label="Category"
+                value={newBook.category}
+                onChange={(e) => setNewBook({ ...newBook, category: e.target.value })}
                 fullWidth
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
               >
                 {categories.map((cat) => (
-                  <MenuItem key={cat._id} value={cat._id}>
+                  <MenuItem key={cat._id} value={cat.name}>
                     {cat.name}
                   </MenuItem>
                 ))}
               </TextField>
             </Grid>
 
-            <Grid item xs={12} md={4}>
-              <TextField
-                label="Image URL"
-                fullWidth
-                value={bookImage}
-                onChange={(e) => setBookImage(e.target.value)}
-              />
-            </Grid>
-
-            <Grid item xs={12}>
+            <Grid item xs={12} sm={1}>
               <Button
                 variant="contained"
-                onClick={handleAddBook}
-                sx={{
-                  bgcolor: "#a0522d",
-                  "&:hover": { bgcolor: "#65350F" }
-                }}
+                startIcon={<AddCircleIcon />}
+                fullWidth
+                sx={{ height: "100%" }}
+                onClick={addBook}
               >
-                {editId ? "Update Book" : "Add Book"}
+                Add
               </Button>
             </Grid>
 
           </Grid>
+        </Card>
 
-        </Paper>
-
-        {/* INVENTORY */}
-
-        <Typography
-          variant="h5"
-          sx={{ mb: 3, color: "#65350F", fontWeight: 600 }}
-        >
-          Book Inventory
-        </Typography>
-
+        {/* Books */}
         <Grid container spacing={3}>
-
           {books.map((book) => (
+            <Grid item xs={12} sm={6} md={4} key={book._id}>
 
-            <Grid item xs={12} sm={6} md={4} lg={3} key={book._id}>
+              <motion.div whileHover={{ scale: 1.05 }}>
 
-              <Card
-                sx={{
-                  borderRadius: 3,
-                  boxShadow: "0 4px 12px rgba(101,53,15,0.08)",
-                  transition: "0.25s",
-                  "&:hover": {
-                    transform: "translateY(-6px)",
-                    boxShadow: "0 12px 28px rgba(101,53,15,0.14)"
-                  }
-                }}
-              >
+                <Card sx={{ borderRadius: 4, overflow: "hidden" }}>
 
-                <Box sx={{ position: "relative", width: "100%", pt: "100%" }}>
-
-                  <img
-                    src={book.image}
-                    alt={book.name}
-                    style={{
-                      position: "absolute",
-                      top: 0,
-                      left: 0,
+                  <Box
+                    component="img"
+                    src="https://images.unsplash.com/photo-1512820790803-83ca734da794"
+                    alt="book"
+                    sx={{
                       width: "100%",
-                      height: "100%",
+                      height: 160,
                       objectFit: "cover"
                     }}
                   />
 
-                </Box>
+                  <CardContent>
 
-                <CardContent>
+                    <Stack direction="row" alignItems="center" spacing={1} mb={1}>
+                      <MenuBookIcon sx={{ color: "#8b4513" }} />
+                      <Typography variant="h6">{book.title}</Typography>
+                    </Stack>
 
-                  <Typography
-                    variant="subtitle1"
-                    sx={{ fontWeight: 700, color: "#65350F" }}
-                  >
-                    {book.name}
-                  </Typography>
+                    <Typography variant="body2">
+                      Author: {book.author}
+                    </Typography>
 
-                  <Typography sx={{ color: "#8b5a2b", mb: 1 }}>
-                    {book.author}
-                  </Typography>
+                    <Typography variant="body2">
+                      Price: ₹{book.price}
+                    </Typography>
 
-                  <Typography
-                    sx={{ fontWeight: 700, color: "#65350F" }}
-                  >
-                    ₹{book.price}
-                  </Typography>
+                    <Chip
+                      icon={<CategoryIcon />}
+                      label={book.category}
+                      sx={{ mt: 1 }}
+                    />
 
-                  <Chip
-                    label={getCategoryName(book.category)}
-                    size="small"
-                    sx={{
-                      mt: 1,
-                      bgcolor: "#fff4eb",
-                      color: "#a0522d"
-                    }}
-                  />
+                    <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 2 }}>
+                      <IconButton
+                        color="error"
+                        onClick={() => deleteBook(book._id)}
+                      >
+                        <DeleteOutlineIcon />
+                      </IconButton>
+                    </Box>
 
-                </CardContent>
+                  </CardContent>
 
-                <Divider />
+                </Card>
 
-                <Box
-                  sx={{
-                    display: "flex",
-                    justifyContent: "flex-end",
-                    p: 1
-                  }}
-                >
-
-                  <IconButton
-                    onClick={() => handleEdit(book)}
-                    sx={{ color: "#a0522d" }}
-                  >
-                    <HugeiconsIcon icon={Edit02Icon} />
-                  </IconButton>
-
-                  <IconButton
-                    onClick={() => handleDelete(book._id)}
-                    sx={{ color: "#a0522d" }}
-                  >
-                    <HugeiconsIcon icon={Delete03Icon} />
-                  </IconButton>
-
-                </Box>
-
-              </Card>
+              </motion.div>
 
             </Grid>
-
           ))}
-
         </Grid>
 
       </Container>
-
     </Box>
   );
 }

@@ -22,8 +22,8 @@ const Booklist = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const bookRes = await axios.get(`http://localhost:3008/books/${id}`);
-        const catRes = await axios.get(`http://localhost:3008/categories`);
+        const bookRes = await axios.get(`http://localhost:5001/books/${id}`);
+        const catRes = await axios.get(`http://localhost:5001/categories`);
 
         setBook(bookRes.data);
         setCategories(catRes.data);

@@ -1,143 +1,180 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import axios from "axios";
 import {
   Container,
   Typography,
-  TextField,
-  Button,
   Table,
   TableHead,
   TableRow,
   TableCell,
   TableBody,
-  Paper
+  Paper,
+  Box,
+  Grid,
+  Card,
+  CardContent,
+  Stack
 } from "@mui/material";
 
-function Sales() {
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import CurrencyRupeeIcon from "@mui/icons-material/CurrencyRupee";
+import BarChartIcon from "@mui/icons-material/BarChart";
 
-  const [book, setBook] = useState("");
-  const [customer, setCustomer] = useState("");
-  const [quantity, setQuantity] = useState("");
-  const [price, setPrice] = useState("");
+import { motion } from "framer-motion";
+
+function Sales() {
   const [sales, setSales] = useState([]);
 
-  const addSale = () => {
-
-    if (!book || !customer || !quantity || !price) {
-      alert("Please enter all fields");
-      return;
-    }
-
-    const total = quantity * price;
-
-    const newSale = {
-      book,
-      customer,
-      quantity,
-      price,
-      total
+  useEffect(() => {
+    const fetchSales = async () => {
+      try {
+        const res = await axios.get("http://localhost:5001/api/admin/sales");
+        if (res.data.success) setSales(res.data.sales);
+      } catch (err) {
+        console.error("Failed to fetch sales", err);
+      }
     };
+    fetchSales();
+  }, []);
 
-    setSales([...sales, newSale]);
-
-    setBook("");
-    setCustomer("");
-    setQuantity("");
-    setPrice("");
-  };
-
-  // Calculate summary
   const totalBooksSold = sales.reduce((sum, sale) => sum + Number(sale.quantity), 0);
   const totalRevenue = sales.reduce((sum, sale) => sum + Number(sale.total), 0);
 
   return (
-    <Container sx={{ marginTop: 4 }}>
+    <Box sx={{ position: "relative", minHeight: "100vh" }}>
 
-      <Typography variant="h4" gutterBottom>
-        Sales Report
-      </Typography>
-
-      <TextField
-        label="Book Name"s
-        value={book}
-        onChange={(e) => setBook(e.target.value)}
-        sx={{ marginRight: 2 }}
+      {/* Background */}
+      <Box
+        sx={{
+          position: "fixed",
+          width: "100%",
+          height: "100%",
+          backgroundImage:
+            "url(https://images.unsplash.com/photo-1524995997946-a1c2e315a42f)",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          filter: "blur(8px)",
+          zIndex: -2
+        }}
       />
 
-      <TextField
-        label="Customer Name"
-        value={customer}
-        onChange={(e) => setCustomer(e.target.value)}
-        sx={{ marginRight: 2 }}
+      {/* Overlay */}
+      <Box
+        sx={{
+          position: "fixed",
+          width: "100%",
+          height: "100%",
+          backgroundColor: "rgba(0,0,0,0.35)",
+          zIndex: -1
+        }}
       />
 
-      <TextField
-        label="Quantity"
-        type="number"
-        value={quantity}
-        onChange={(e) => setQuantity(e.target.value)}
-        sx={{ marginRight: 2 }}
-      />
+      <Container sx={{ py: 5 }}>
 
-      <TextField
-        label="Price"
-        type="number"
-        value={price}
-        onChange={(e) => setPrice(e.target.value)}
-        sx={{ marginRight: 2 }}
-      />
+        {/* Page Title */}
+        <Stack direction="row" spacing={1} alignItems="center" mb={4}>
+          <BarChartIcon sx={{ fontSize: 35, color: "#fff" }} />
+          <Typography variant="h4" sx={{ fontWeight: "bold", color: "#fff" }}>
+            Sales Report
+          </Typography>
+        </Stack>
 
-      <Button
-        variant="contained"
-        onClick={addSale}
-      >
-        Record Sale
-      </Button>
+        {/* Summary Cards */}
 
-      {/* Sales Table */}
+        <Grid container spacing={3} mb={4}>
 
-      <Paper sx={{ marginTop: 4 }}>
-        <Table>
+          <Grid item xs={12} md={6}>
+            <motion.div whileHover={{ scale: 1.05 }}>
+              <Card
+                sx={{
+                  borderRadius: 4,
+                  backdropFilter: "blur(10px)",
+                  backgroundColor: "rgba(255,255,255,0.9)"
+                }}
+              >
+                <CardContent sx={{ display: "flex", alignItems: "center" }}>
+                  <MenuBookIcon sx={{ fontSize: 40, mr: 2, color: "#1976d2" }} />
+                  <Box>
+                    <Typography variant="h6">Books Sold</Typography>
+                    <Typography variant="h4">{totalBooksSold}</Typography>
+                  </Box>
+                </CardContent>
+              </Card>
+            </motion.div>
+          </Grid>
 
-          <TableHead>
-            <TableRow>
-              <TableCell>Book</TableCell>
-              <TableCell>Customer</TableCell>
-              <TableCell>Quantity</TableCell>
-              <TableCell>Price</TableCell>
-              <TableCell>Total</TableCell>
-            </TableRow>
-          </TableHead>
+          <Grid item xs={12} md={6}>
+            <motion.div whileHover={{ scale: 1.05 }}>
+              <Card
+                sx={{
+                  borderRadius: 4,
+                  backdropFilter: "blur(10px)",
+                  backgroundColor: "rgba(255,255,255,0.9)"
+                }}
+              >
+                <CardContent sx={{ display: "flex", alignItems: "center" }}>
+                  <CurrencyRupeeIcon sx={{ fontSize: 40, mr: 2, color: "green" }} />
+                  <Box>
+                    <Typography variant="h6">Total Revenue</Typography>
+                    <Typography variant="h4">₹{totalRevenue}</Typography>
+                  </Box>
+                </CardContent>
+              </Card>
+            </motion.div>
+          </Grid>
 
-          <TableBody>
+        </Grid>
 
-            {sales.map((sale, index) => (
-              <TableRow key={index}>
-                <TableCell>{sale.book}</TableCell>
-                <TableCell>{sale.customer}</TableCell>
-                <TableCell>{sale.quantity}</TableCell>
-                <TableCell>₹{sale.price}</TableCell>
-                <TableCell>₹{sale.total}</TableCell>
+        {/* Sales Table */}
+
+        <Paper
+          sx={{
+            borderRadius: 4,
+            backdropFilter: "blur(10px)",
+            backgroundColor: "rgba(255,255,255,0.9)",
+            overflow: "hidden"
+          }}
+        >
+          <Table>
+
+            <TableHead sx={{ backgroundColor: "#1976d2" }}>
+              <TableRow>
+                <TableCell sx={{ color: "#fff" }}>Book</TableCell>
+                <TableCell sx={{ color: "#fff" }}>Customer</TableCell>
+                <TableCell sx={{ color: "#fff" }}>Quantity</TableCell>
+                <TableCell sx={{ color: "#fff" }}>Price</TableCell>
+                <TableCell sx={{ color: "#fff" }}>Total</TableCell>
               </TableRow>
-            ))}
+            </TableHead>
 
-          </TableBody>
+            <TableBody>
+              {sales.map((sale) => (
+                <TableRow
+                  key={sale._id}
+                  sx={{
+                    "&:hover": {
+                      backgroundColor: "#f5f5f5",
+                      cursor: "pointer"
+                    }
+                  }}
+                >
+                  <TableCell>{sale.book}</TableCell>
+                  <TableCell>{sale.customer}</TableCell>
+                  <TableCell>{sale.quantity}</TableCell>
+                  <TableCell>₹{sale.price}</TableCell>
+                  <TableCell sx={{ fontWeight: "bold", color: "green" }}>
+                    ₹{sale.total}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
 
-        </Table>
-      </Paper>
+          </Table>
+        </Paper>
 
-      {/* Sales Summary */}
+      </Container>
 
-      <Paper sx={{ marginTop: 4, padding: 2 }}>
-        <Typography variant="h6">
-          Total Books Sold: {totalBooksSold}
-        </Typography>
-
-        <Typography variant="h6">
-          Total Revenue: ₹{totalRevenue}
-        </Typography>
-      </Paper>
-
-    </Container>
+    </Box>
   );
 }
 

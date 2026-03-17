@@ -7,6 +7,7 @@ import ManageBooks from './pages/ManageBooks';
 import ManageCategories from './pages/ManageCategories';
 import ManageCustomers from './pages/ManageCustomers';
 import StockManagement from './pages/StockManagement';
+import StaffManagement from './pages/StaffManagement';
 import Sales from './pages/Sales';
 
 const AdminRoutes = ({ onLogout }) => {
@@ -30,7 +31,8 @@ const AdminRoutes = ({ onLogout }) => {
           <Route path="books" element={<ManageBooks />} />
           <Route path="categories" element={<ManageCategories />} />
           <Route path="customers" element={<ManageCustomers />} />
-          <Route path="stock" element={<StockManagement />} />
+         <Route path="/stock" element={<StockManagement />} />
+         <Route path="/staff" element={<StaffManagement />} />
           <Route path="sales" element={<Sales />} />
         </Routes>
       </Box>

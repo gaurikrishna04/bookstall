@@ -29,10 +29,10 @@ const Category = () => {
       try {
         setLoading(true);
 
-        const catRes = await axios.get("http://localhost:3008/categories");
+        const catRes = await axios.get("http://localhost:5001/categories");
         setCategories(catRes.data);
 
-        const booksRes = await axios.get("http://localhost:3008/books");
+        const booksRes = await axios.get("http://localhost:5001/books");
         setBooks(booksRes.data);
 
         setLoading(false);

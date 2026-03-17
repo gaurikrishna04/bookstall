@@ -27,7 +27,7 @@ const Register = () => {
     }
 
     axios
-      .post("http://localhost:3008/", inputs)
+      .post("http://localhost:5001/", inputs)
       .then((res) => {
         console.log(res);
         alert("Registration successful");

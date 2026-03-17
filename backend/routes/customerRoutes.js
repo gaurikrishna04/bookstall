@@ -1,22 +1,35 @@
 const express = require("express");
 const bcrypt = require("bcrypt");
 const router = express.Router();
-const customer = require("../models/customerschema");
+const Customer = require("../models/customerschema");
 
-// Register
+// ------------------- Register Customer -------------------
 router.post("/register", async (req, res) => {
   try {
-    // Hash the password before saving
-    const hashedPassword = await bcrypt.hash(req.body.password, 10);
+    const { name, email, phonenumber, password } = req.body;
 
-    const newCustomer = new customer({
-      ...req.body,
+    if (!name || !email || !phonenumber || !password) {
+      return res.status(400).json({ success: false, message: "All fields are required" });
+    }
+
+    const existing = await Customer.findOne({ email });
+    if (existing) {
+      return res.status(400).json({ success: false, message: "Email already exists" });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const newCustomer = new Customer({
+      name,                   // <-- use 'name' from form
+      email,
+      phonenumber,
       password: hashedPassword,
+      status: "pending",
     });
 
     await newCustomer.save();
 
-    res.json({
+    res.status(201).json({
       success: true,
       message: "Customer registered successfully",
       user: {
@@ -24,6 +37,7 @@ router.post("/register", async (req, res) => {
         name: newCustomer.name,
         email: newCustomer.email,
         role: newCustomer.role,
+        status: newCustomer.status,
       },
     });
   } catch (error) {
@@ -32,40 +46,32 @@ router.post("/register", async (req, res) => {
   }
 });
 
-// Login
-router.post("/login", async (req, res) => {
+// ------------------- Get All Customers -------------------
+router.get("/", async (req, res) => {
   try {
-    const user = await customer.findOne({ email: req.body.email });
-
-    if (!user) {
-      return res
-        .status(401)
-        .json({ success: false, message: "Invalid email or password" });
-    }
-
-    // Compare entered password with hashed password
-    const isMatch = await bcrypt.compare(req.body.password, user.password);
-
-    if (!isMatch) {
-      return res
-        .status(401)
-        .json({ success: false, message: "Invalid email or password" });
-    }
-
-    // Return safe user info (no password)
-    res.json({
-      success: true,
-      message: "Login success",
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-    });
+    // Make sure to select all fields you need
+    const customers = await Customer.find({}, "_id name email phonenumber status role");
+    res.json(customers);
   } catch (error) {
-    console.error("Login error:", error);
-    res.status(500).json({ success: false, message: "Something went wrong" });
+    console.error("Fetch customers error:", error);
+    res.status(500).json({ message: "Error fetching customers" });
+  }
+});
+
+// ------------------- Update Status -------------------
+router.put("/:id/status", async (req, res) => {
+  try {
+    const { status } = req.body;
+    const updated = await Customer.findByIdAndUpdate(
+      req.params.id,
+      { status },
+      { new: true }
+    );
+    if (!updated) return res.status(404).json({ message: "Customer not found" });
+    res.json(updated);
+  } catch (error) {
+    console.error("Update status error:", error);
+    res.status(500).json({ message: "Failed to update status" });
   }
 });
 

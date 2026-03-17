@@ -17,10 +17,13 @@
     "@mui/icons-material": "^7.3.8",
     "@mui/material": "^7.3.8",
     "axios": "^1.13.6",
+    "framer-motion": "^12.36.0",
     "material": "^1.0.3",
     "react": "^19.2.0",
+    "react-countup": "^6.5.3",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.13.1",
+    "recharts": "^3.8.0",
     "ui": "^0.2.4"
   },
   "devDependencies": {

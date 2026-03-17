@@ -1,21 +1,13 @@
-// import mongoose
-var mongoose = require("mongoose");
+// backend/models/customerschema.js
+const mongoose = require("mongoose");
 
-// create schema
-var customerSchema = mongoose.Schema({
-  username: String,
-  email: String,
-  phonenumber: Number,
-  password: String,
-  role: { 
-    type: String, 
-    enum: ["customer", "staff", "admin"], 
-    default: "customer"   // ← most users are customers
-  },
-});
+const customerSchema = new mongoose.Schema({
+  name: { type: String, required: true },  // ← must be required
+  email: { type: String, required: true },
+  phonenumber: { type: Number, required: true },
+  password: { type: String, required: true },
+  role: { type: String, enum: ["customer", "staff", "admin"], default: "customer" },
+  status: { type: String, enum: ["pending", "accepted", "rejected"], default: "pending" }
+}, { timestamps: true });
 
-// create model
-var customerModel = mongoose.model("customer", customerSchema);
-
-// export model
-module.exports = customerModel;
+module.exports = mongoose.model("Customer", customerSchema);

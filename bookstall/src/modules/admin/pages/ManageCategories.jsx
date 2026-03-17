@@ -1,32 +1,28 @@
-import React, {   useEffect, useState } from "react";
+import { useState, useEffect } from "react";
+import axios from "axios";
 import {
   Container,
   Typography,
   TextField,
   Button,
   Grid,
-  Paper,
   Card,
   CardContent,
   IconButton,
   Box,
-  Tooltip,
-  Zoom,
+  Stack,
+  Chip,
 } from "@mui/material";
-import {
-  DeleteOutline,
-  EditOutlined,
-  CategoryOutlined,
-  AddCircleOutline,
-  ListAltOutlined,
-} from "@mui/icons-material";
-import axios from "axios";
+
+import CategoryIcon from "@mui/icons-material/Category";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import AddCircleIcon from "@mui/icons-material/AddCircle";
+
+import { motion } from "framer-motion";
 
 function ManageCategories() {
-  const [categoryName, setCategoryName] = useState("");
   const [categories, setCategories] = useState([]);
-  const [showCategories, setShowCategories] = useState(true);
-  const [editId, setEditId] = useState(null);
+  const [newCategory, setNewCategory] = useState("");
 
   useEffect(() => {
     fetchCategories();
@@ -34,235 +30,181 @@ function ManageCategories() {
 
   const fetchCategories = async () => {
     try {
-      const response = await axios.get("http://localhost:3008/categories");
-      setCategories(response.data);
-    } catch (error) {
-      console.error("Error fetching categories:", error);
+      const res = await axios.get("http://localhost:5001/api/admin/categories");
+      setCategories(res.data.categories);
+    } catch (err) {
+      console.error("Failed to fetch categories:", err);
     }
   };
 
-  const handleAddCategory = async () => {
-    if (categoryName.trim() === "") return;
+  const addCategory = async () => {
+    if (!newCategory.trim()) return;
 
     try {
-      if (editId !== null) {
-        await axios.put(`http://localhost:3008/categories/${editId}`, {
-          name: categoryName,
-        });
-        setEditId(null);
-      } else {
-        await axios.post("http://localhost:3008/categories", {
-          name: categoryName,
-        });
-      }
+      await axios.post("http://localhost:5001/api/admin/categories", {
+        name: newCategory,
+      });
 
-      setCategoryName("");
+      setNewCategory("");
       fetchCategories();
-    } catch (error) {
-      alert("Error saving category");
-      console.error(error);
+    } catch (err) {
+      console.error("Failed to add category:", err);
     }
   };
 
-  const handleEdit = (category) => {
-    // FIX: Expecting the whole category object, not an index
-    setCategoryName(category.name);
-    setEditId(category._id);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleDelete = async (id) => {
-    // FIX: Expecting _id from MongoDB
-    if (window.confirm("Are you sure you want to delete this category?")) {
-      try {
-        await axios.delete(`http://localhost:3008/categories/${id}`);
-        fetchCategories();
-      } catch (error) {
-        console.error("Error deleting category:", error);
-      }
+  const deleteCategory = async (id) => {
+    try {
+      await axios.delete(`http://localhost:5001/api/admin/categories/${id}`);
+      fetchCategories();
+    } catch (err) {
+      console.error("Failed to delete category:", err);
     }
   };
 
   return (
-    <Box
-      sx={{
-        background: "linear-gradient(135deg, #fff4eb 0%, #fff2e6 100%)",
-        minHeight: "100vh",
-        pb: 8,
-      }}
-    >
-      <Container maxWidth="md">
-        <Box sx={{ py: 6 }}>
+
+    <Box sx={{ position: "relative", minHeight: "100vh" }}>
+
+      {/* Background Image */}
+      <Box
+        sx={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          width: "100%",
+          height: "100%",
+          backgroundImage:
+            "url(https://images.unsplash.com/photo-1521587760476-6c12a4b040da)",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          filter: "blur(8px)",
+          zIndex: -2
+        }}
+      />
+
+      {/* Dark Overlay */}
+      <Box
+        sx={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          width: "100%",
+          height: "100%",
+          backgroundColor: "rgba(0,0,0,0.35)",
+          zIndex: -1
+        }}
+      />
+
+      <Container sx={{ py: 5 }}>
+
+        {/* Header */}
+        <Stack direction="row" alignItems="center" spacing={1} mb={4}>
+          <CategoryIcon sx={{ fontSize: 35, color: "#fff" }} />
           <Typography
-            variant="h3"
-            sx={{ fontWeight: 700, color: "#65350F", mb: 1 }}
+            variant="h4"
+            sx={{
+              fontWeight: "bold",
+              color: "#fff"
+            }}
           >
             Manage Categories
           </Typography>
-          <Typography sx={{ color: "#a0522d", fontSize: "1.1rem" }}>
-            Organize your library collection by genre or department
-          </Typography>
-        </Box>
+        </Stack>
 
-        <Paper
-          elevation={0}
+        {/* Add Category Card */}
+        <Card
           sx={{
-            p: 4,
-            borderRadius: 2,
-            backgroundColor: "rgba(255, 255, 255, 0.6)",
-            border: "1px solid #fff4eb",
-            mb: 6,
+            p: 3,
+            mb: 4,
+            borderRadius: 4,
+            backdropFilter: "blur(10px)",
+            backgroundColor: "rgba(255,255,255,0.8)"
           }}
         >
-          <Typography
-            variant="h6"
-            sx={{
-              mb: 3,
-              fontWeight: 600,
-              color: "#65350F",
-              display: "flex",
-              alignItems: "center",
-              gap: 1,
-            }}
-          >
-            <CategoryOutlined />{" "}
-            {editId !== null ? "Update Category Name" : "Create New Category"}
+          <Typography variant="h6" mb={2}>
+            Add New Category
           </Typography>
 
-          <Grid container spacing={2} alignItems="center">
-            <Grid item xs={12} sm={8}>
-              <TextField
-                label="Genre / Category Name"
-                fullWidth
-                variant="outlined"
-                
-                value={categoryName}
-                onChange={(e) => setCategoryName(e.target.value)}
-                sx={{ "& .MuiOutlinedInput-root": { backgroundColor: "#fff" } }}
-              />
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              <Button
-                variant="contained"
-                fullWidth
-                startIcon={<AddCircleOutline />}
-                sx={{
-                  py: 1.8,
-                  backgroundColor: "#a0522d",
-                  "&:hover": { backgroundColor: "#65350F" },
-                }}
-                onClick={handleAddCategory}
+          <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
+            <TextField
+              fullWidth
+              label="Category Name"
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value)}
+            />
+
+            <Button
+              variant="contained"
+              startIcon={<AddCircleIcon />}
+              sx={{ px: 4 }}
+              onClick={addCategory}
+            >
+              Add
+            </Button>
+          </Box>
+        </Card>
+
+        {/* Categories Grid */}
+        <Grid container spacing={3}>
+          {categories.map((cat) => (
+            <Grid item xs={12} sm={6} md={4} key={cat._id}>
+
+              <motion.div
+                whileHover={{ scale: 1.05, y: -5 }}
+                transition={{ type: "spring", stiffness: 200 }}
               >
-                {editId !== null ? "Update" : "Add Category"}
-              </Button>
-            </Grid>
-          </Grid>
-        </Paper>
 
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            mb: 3,
-          }}
-        >
-          <Typography
-            variant="h5"
-            sx={{
-              fontWeight: 700,
-              color: "#65350F",
-              display: "flex",
-              alignItems: "center",
-              gap: 1,
-            }}
-          >
-            <ListAltOutlined /> Category List
-          </Typography>
-          <Button
-            size="small"
-            onClick={() => setShowCategories(!showCategories)}
-            sx={{ color: "#a0522d", fontWeight: 600 }}
-          >
-            {showCategories ? "Hide List" : "Show List"}
-          </Button>
-        </Box>
+                <Card
+                  sx={{
+                    borderRadius: 4,
+                    backdropFilter: "blur(10px)",
+                    backgroundColor: "rgba(255,255,255,0.85)",
+                    transition: "0.3s",
+                    "&:hover": {
+                      boxShadow: "0 15px 40px rgba(0,0,0,0.3)"
+                    }
+                  }}
+                >
 
-        {showCategories && (
-          <Grid container spacing={2}>
-            {categories.map((cat, index) => (
-              // FIX: Use cat._id for key
-              <Grid item xs={12} sm={6} key={cat._id || index}>
-                <Zoom in={true} style={{ transitionDelay: `${index * 50}ms` }}>
-                  <Card
-                    sx={{
-                      borderRadius: 2,
-                      border: "1px solid rgba(255, 244, 235, 0.8)",
-                    }}
-                  >
-                    <CardContent
-                      sx={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        p: "16px !important",
-                      }}
-                    >
-                      <Box
-                        sx={{ display: "flex", alignItems: "center", gap: 2 }}
+                  <CardContent>
+
+                    <Stack direction="row" alignItems="center" spacing={1}>
+                      <CategoryIcon sx={{ color: "#8b4513" }} />
+
+                      <Typography variant="h6">
+                        {cat.name}
+                      </Typography>
+                    </Stack>
+
+                    <Chip
+                      label="Category"
+                      size="small"
+                      color="primary"
+                      variant="outlined"
+                      sx={{ mt: 1 }}
+                    />
+
+                    <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 2 }}>
+                      <IconButton
+                        color="error"
+                        onClick={() => deleteCategory(cat._id)}
                       >
-                        <Box
-                          sx={{
-                            width: 40,
-                            height: 40,
-                            borderRadius: "50%",
-                            backgroundColor: "#fff4eb",
-                            display: "flex",
-                            justifyContent: "center",
-                            alignItems: "center",
-                            color: "#a0522d",
-                            fontWeight: 800,
-                          }}
-                        >
-                          {index + 1}
-                        </Box>
-                        <Typography
-                          variant="h6"
-                          sx={{ fontWeight: 600, color: "#65350F" }}
-                        >
-                          {/* FIX: Access cat.name instead of just cat */}
-                          {cat.name}
-                        </Typography>
-                      </Box>
+                        <DeleteOutlineIcon />
+                      </IconButton>
+                    </Box>
 
-                      <Box>
-                        <Tooltip title="Edit Category">
-                          {/* FIX: Pass the whole object 'cat' to handleEdit */}
-                          <IconButton
-                            onClick={() => handleEdit(cat)}
-                            sx={{ color: "#a0522d" }}
-                          >
-                            <EditOutlined fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Delete Category">
-                          {/* FIX: Pass cat._id to handleDelete */}
-                          <IconButton
-                            onClick={() => handleDelete(cat._id)}
-                            sx={{ color: "#d32f2f" }}
-                          >
-                            <DeleteOutline fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                      </Box>
-                    </CardContent>
-                  </Card>
-                </Zoom>
-              </Grid>
-            ))}
-          </Grid>
-        )}
+                  </CardContent>
+
+                </Card>
+
+              </motion.div>
+
+            </Grid>
+          ))}
+        </Grid>
+
       </Container>
+
     </Box>
   );
 }

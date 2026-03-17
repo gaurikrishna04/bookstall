@@ -1,7 +1,7 @@
 var mongoose = require("mongoose");
 
 mongoose
-  .connect("mongodb+srv://test:test@cluster0.lpxusm0.mongodb.net/Project")
+  .connect("mongodb://localhost:27017/bookstall")
   .then(() => {
     console.log("Connected to MongoDB");
   })

@@ -1,14 +1,20 @@
-// import mongoose
-var mongoose = require("mongoose");
+const mongoose = require("mongoose");
 
-// create schema
-var categorySchema = mongoose.Schema({
-  name: String,
-  
-});
+// Create a unified Category schema
+const categorySchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: true,
+      unique: true,   // ensures no duplicates
+      trim: true
+    },
+  },
+  { timestamps: true } // keeps createdAt and updatedAt
+);
 
-// create model
-var categoryModel = mongoose.model("category", categorySchema);
+// Create model
+const Category = mongoose.model("Category", categorySchema);
 
-// export model
-module.exports = categoryModel;
+// Export model
+module.exports = Category;
